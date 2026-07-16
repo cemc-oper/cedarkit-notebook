@@ -1,0 +1,95 @@
+version: 1
+project:
+  title: cedarkit-notebook指南
+  authors:
+    - name:
+        literal: cemc-oper
+  github: cemc-oper/cedarkit-notebook
+  settings:
+    output_matplotlib_strings: remove
+  toc:
+    - file: intro.md
+    - title: 快速开始
+      children:
+        - file: started/install.md
+        - file: started/getting-started.ipynb
+    - title: 数据指南
+      children:
+        - file: data/getting-started-data.ipynb
+        - file: data/source/local/index.md
+          children:
+            - file: data/source/local/config.ipynb
+            - file: data/source/local/cmadaas-local.ipynb
+        - file: data/format/grib2/index.ipynb
+          children:
+            - file: data/format/grib2/parameter.ipynb
+            - file: data/format/grib2/level.ipynb
+            - file: data/format/grib2/grib_key.ipynb
+    - title: 绘图指南
+      children:
+        - file: plots/getting-started-cedar-graph.ipynb
+        - file: plots/basic/index.md
+          children:
+            - file: plots/basic/contour.ipynb
+            - file: plots/basic/contourf.ipynb
+            - file: plots/basic/barb.ipynb
+            - file: plots/basic/combine.ipynb
+        - file: plots/guide/source/index.md
+          children:
+            - file: plots/guide/source/local.ipynb
+            - file: plots/guide/source/cfgrib.ipynb
+            - file: plots/guide/source/cmadaas.ipynb
+        - file: plots/guide/domain/index.md
+          children:
+            - file: plots/guide/domain/east_asia.ipynb
+            - file: plots/guide/domain/cn_area.ipynb
+            - file: plots/guide/domain/north_polar.ipynb
+            - file: plots/guide/domain/europe_asia.ipynb
+            - file: plots/guide/domain/global.ipynb
+            - file: plots/guide/domain/global_area.ipynb
+            - file: plots/guide/domain/ens_cn.ipynb
+        - file: plots/guide/map/index.md
+          children:
+            - file: plots/guide/map/default.ipynb
+            - file: plots/guide/map/cemc.ipynb
+    - title: 绘图示例
+      children:
+        - file: plots/gallery/index.md
+        - file: plots/gallery/normal/index.md
+          children:
+            - file: plots/gallery/normal/height_500_mslp.ipynb
+            - file: plots/gallery/normal/height_500_wind_850.ipynb
+            - file: plots/gallery/normal/rh_2m.ipynb
+            - file: plots/gallery/normal/t_2m.ipynb
+            - file: plots/gallery/normal/wind_10m.ipynb
+        - file: plots/gallery/diagnosis/index.md
+          children:
+            - file: plots/gallery/diagnosis/bli_wind.ipynb
+            - file: plots/gallery/diagnosis/cape_wind.ipynb
+            - file: plots/gallery/diagnosis/cin_wind.ipynb
+            - file: plots/gallery/diagnosis/div_wind.ipynb
+            - file: plots/gallery/diagnosis/k_wind.ipynb
+            - file: plots/gallery/diagnosis/pte_wind.ipynb
+            - file: plots/gallery/diagnosis/qv_div.ipynb
+            - file: plots/gallery/diagnosis/radar_reflectivity.ipynb
+            - file: plots/gallery/diagnosis/shr.ipynb
+            - file: plots/gallery/diagnosis/t_dew_t.ipynb
+        - file: plots/gallery/rain/index.md
+          children:
+            - file: plots/gallery/rain/prep_24h.ipynb
+            - file: plots/gallery/rain/rain_24h.ipynb
+            - file: plots/gallery/rain/rain_wind_10m.ipynb
+site:
+  title: cedarkit-notebook指南
+  actions:
+    - title: GitHub
+      url: https://github.com/cemc-oper/cedarkit-notebook
+    - title: 提交问题
+      url: https://github.com/cemc-oper/cedarkit-notebook/issues
+  options:
+    folders: true
+    logo_text: cedarkit
+  parts:
+    primary_sidebar_footer: |
+      Made with cedarkit
+  template: _templates/book-theme

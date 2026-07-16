@@ -1,0 +1,1 @@
+"""cedarkit-notebook CLI."""

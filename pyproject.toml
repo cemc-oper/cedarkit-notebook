@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cedarkit-notebook"
+dynamic = ["version"]
+description = "cedarkit-plots 项目的示例 Jupyter 笔记本"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "developers at cemc-oper"},
+]
+keywords = ["cedarkit", "jupyter", "notebook", "maps"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "jupyter-book>=2,<3",
+    "mystmd",
+    "reki",
+    "cedarkit-comp",
+    "cedarkit-plots",
+    "eccodes",
+    "cfgrib",
+#    "scitools-iris",
+#    "iris-grib",
+#    "earthkit-data",
+    "cedar-graph",
+    "nuwe-cmadaas",
+]
+
+[project.optional-dependencies]
+meda = [
+    "cemc-meda-data",
+]
+
+[dependency-groups]
+dev = [
+    "nbstripout",
+]
+
+[project.scripts]
+cedarkit-notebook-build = "cedarkit_notebook.cli.build_doc:main"
+
+[project.urls]
+Homepage = "https://github.com/cedarkit/cedarkit-notebook"
+Repository = "https://github.com/cedarkit/cedarkit-notebook"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cedarkit_notebook*"]
+
+[tool.cedarkit-notebook.docs]
+source_dir = "docs"
+build_dir = "docs/_build"
+html_dir = "docs/_build/html"
+
+[tool.uv.sources]
+reki = { path = "../lib/reki", editable = true }
+cedarkit-comp = { path = "../lib/cedarkit-comp", editable = true }
+cedarkit-plots = { path = "../lib/cedarkit-plots", editable = true }
+cedar-graph = { path = "../lib/cedar-graph", editable = true }
+cemc-meda-data = { path = "../lib/cemc-meda-data", editable = true }
+nuwe-cmadaas = { path = "../lib/nuwe-cmadaas-python", editable = true }

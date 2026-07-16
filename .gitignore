@@ -68,6 +68,13 @@ instance/
 # Scrapy stuff:
 .scrapy
 
+# Jupyter Book v2 local template (downloaded manually, not versioned)
+docs/_templates/
+
+# Jupyter Book v1 -> v2 migration backups
+docs/._config.yml.bak
+docs/._toc.yml.bak
+
 # Sphinx documentation
 docs/_build/
 
@@ -160,3 +167,5 @@ cython_debug/
 #.idea/
 
 _build/
+# MyST build outputs
+_build
