@@ -5,7 +5,7 @@ This file preserves the old usage::
 
     python tool/run_server.py [DIRECTORY]
 
-New code should use the ``cedarkit-notebook-build serve`` command instead.
+New code should use the ``cedarkit-notebook serve`` command instead.
 """
 
 import sys

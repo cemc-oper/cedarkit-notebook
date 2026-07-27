@@ -10,6 +10,13 @@ import sys
 from pathlib import Path
 
 from cedarkit_notebook.config import DocsConfig, ProjectError, load_config
+from cedarkit_notebook.data import (
+    SYSTEMS,
+    DataError,
+    download_dataset,
+    get_data_root,
+    list_datasets,
+)
 from cedarkit_notebook.server import run_server
 
 logger = logging.getLogger(__name__)
@@ -133,11 +140,57 @@ def cmd_deploy(cfg: DocsConfig, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_data_download(args: argparse.Namespace) -> int:
+    """Download a system's dataset from CMADAAS into the local data dir."""
+    try:
+        target_paths = download_dataset(
+            args.system,
+            start_time=args.start_time,
+            forecast_time=args.forecast_time,
+            extra_forecast_times=args.extra_forecast_time,
+            storage_base=args.storage_base,
+            data_class=args.data_class,
+            force=args.force,
+        )
+    except DataError as exc:
+        logger.error("%s", exc)
+        return 1
+    for target_path in target_paths:
+        print(target_path)
+    return 0
+
+
+def cmd_data_list(args: argparse.Namespace) -> int:
+    """List local datasets with metadata."""
+    data_root = get_data_root()
+    datasets = list_datasets(data_root)
+    print(f"数据根目录: {data_root}")
+    if not datasets:
+        print("（暂无数据，请使用 cedarkit-notebook data download <system> 下载）")
+        return 0
+    for system, metadata in datasets.items():
+        query = metadata.get("query", {})
+        print(f"\n[{system}] {metadata.get('description', '')}")
+        print(
+            f"  起报时次: {query.get('start_time', '-')}"
+            f"  预报时效: {query.get('forecast_time', '-')}"
+            f"  下载时间: {metadata.get('downloaded_at', '-')}"
+        )
+        for entry in metadata.get("files", []):
+            size = entry.get("size", 0)
+            forecast_time = entry.get("forecast_time", "-")
+            print(
+                f"  文件: {entry.get('path')} "
+                f"(时效 {forecast_time}, {size / 1024**3:.2f} GiB)"
+            )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argparse parser."""
     parser = argparse.ArgumentParser(
-        prog="cedarkit-notebook-build",
-        description="Build and preview cedarkit-notebook documentation.",
+        prog="cedarkit-notebook",
+        description="Build documentation and manage local datasets for cedarkit-notebook.",
     )
     parser.add_argument(
         "--root",
@@ -210,6 +263,54 @@ def build_parser() -> argparse.ArgumentParser:
         help="Show what rsync would do without copying",
     )
 
+    data_parser = subparsers.add_parser(
+        "data", help="Manage local datasets (download/list)"
+    )
+    data_parser.set_defaults(command="data")
+    data_subparsers = data_parser.add_subparsers(dest="data_command", required=True)
+
+    download_parser = data_subparsers.add_parser(
+        "download", help="Download a system's dataset from CMADAAS"
+    )
+    download_parser.add_argument(
+        "system",
+        choices=sorted(SYSTEMS),
+        help="System identifier (data/metadata/<system>.yaml file name)",
+    )
+    download_parser.add_argument(
+        "--start-time",
+        help="Start time in YYYYMMDDHH (default: current UTC day minus 2 days)",
+    )
+    download_parser.add_argument(
+        "--forecast-time",
+        default="24h",
+        help="Primary forecast time such as 24h (default: 24h)",
+    )
+    download_parser.add_argument(
+        "--extra-forecast-time",
+        action="append",
+        metavar="FT",
+        help="Additional forecast time to download (repeatable; "
+             "default: from system registry, e.g. 12h and 0h)",
+    )
+    download_parser.add_argument(
+        "--storage-base",
+        default="/CMADAAS",
+        help="CMADAAS storage base directory (default: /CMADAAS)",
+    )
+    download_parser.add_argument(
+        "--data-class",
+        default="cmadaas",
+        help="reki data class (default: cmadaas)",
+    )
+    download_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing local file",
+    )
+
+    data_subparsers.add_parser("list", help="List local datasets")
+
     return parser
 
 
@@ -219,6 +320,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     setup_logging(args.verbose)
+
+    if args.command == "data":
+        if args.data_command == "download":
+            return cmd_data_download(args)
+        if args.data_command == "list":
+            return cmd_data_list(args)
+        return 2
 
     try:
         cfg = load_config(args.root)

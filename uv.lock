@@ -245,6 +245,7 @@ dependencies = [
     { name = "jupyter-book" },
     { name = "mystmd" },
     { name = "nuwe-cmadaas" },
+    { name = "pyyaml" },
     { name = "reki" },
 ]
 
@@ -269,6 +270,7 @@ requires-dist = [
     { name = "jupyter-book", specifier = ">=2,<3" },
     { name = "mystmd" },
     { name = "nuwe-cmadaas", editable = "../lib/nuwe-cmadaas-python" },
+    { name = "pyyaml" },
     { name = "reki", editable = "../lib/reki" },
 ]
 provides-extras = ["meda"]
@@ -2160,6 +2162,7 @@ dependencies = [
     { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pandas" },
     { name = "pyyaml" },
+    { name = "requests" },
     { name = "tqdm" },
     { name = "xarray" },
 ]
@@ -2168,18 +2171,19 @@ dependencies = [
 requires-dist = [
     { name = "cfgrib" },
     { name = "click" },
+    { name = "dask", marker = "extra == 'lazy'" },
     { name = "eccodes" },
     { name = "importlib-metadata", marker = "python_full_version < '3.8'" },
     { name = "jinja2" },
     { name = "numpy" },
+    { name = "nuwe-cmadaas", marker = "extra == 'cmadaas'", editable = "../source/nuwe-cmadaas-devel/repo/nuwe-cmadaas-python" },
     { name = "pandas" },
-    { name = "protobuf", marker = "extra == 'godas'" },
     { name = "pyyaml" },
-    { name = "requests", marker = "extra == 'godas'" },
+    { name = "requests" },
     { name = "tqdm" },
     { name = "xarray" },
 ]
-provides-extras = ["godas"]
+provides-extras = ["cmadaas", "lazy"]
 
 [package.metadata.requires-dev]
 cov = [
@@ -2188,8 +2192,9 @@ cov = [
 ]
 test = [
     { name = "cedarkit-test-data", editable = "../lib/cedarkit-test-data" },
+    { name = "nuwe-cmadaas", editable = "../source/nuwe-cmadaas-devel/repo/nuwe-cmadaas-python" },
     { name = "pytest" },
-    { name = "requests" },
+    { name = "scipy" },
 ]
 
 [[package]]

@@ -25,11 +25,13 @@
 
 ```text
 .
-├── cedarkit_notebook/      # Python 包：配置发现、本地预览服务器、CLI
+├── cedarkit_notebook/      # Python 包：配置发现、本地数据管理、本地预览服务器、CLI
 │   ├── cli/
-│   │   └── build_doc.py    # cedarkit-notebook-build 命令实现
+│   │   └── build_doc.py    # cedarkit-notebook 命令实现
 │   ├── config.py           # pyproject.toml 配置读取
+│   ├── data.py             # 本地数据管理（下载/查询）
 │   └── server.py           # 本地 HTTP 预览服务器
+├── data/                   # 本地数据目录（作为 reki storage_base，内容被 git 忽略）
 ├── docs/                   # 指南源文件（MyST Markdown + Jupyter Notebook）
 │   ├── myst.yml            # Jupyter Book v2 / MyST 站点配置
 │   ├── intro.md            # 首页
@@ -95,19 +97,60 @@ file_path = find_local_file(
 
 如果挂载点不在 `/CMADAAS`，请将 `storage_base` 替换为实际路径。
 
+## 本地数据
+
+绘图与数据格式示例（`docs/plots/`、`docs/data/format/`）默认使用拷贝到本地目录 `data/` 的数据，
+不再直接访问 CMADAAS 挂载点。下载时保留数据文件相对 `storage_base` 的
+路径结构，因此 `data/` 目录可直接作为 reki 的 `storage_base` 使用。
+
+在挂载了 CMADAAS 的环境中执行一次下载（手动操作）：
+
+```bash
+# 下载 CMA-MESO-3KM 数据（绘图示例使用，24h/12h/0h 三个时效共约 3.3 GiB）
+uv run cedarkit-notebook data download cma-meso-3km
+
+# 下载 CMA-GFS 数据（基本用法与 GRIB2 格式示例使用，24h 时效约 1.4 GiB）
+uv run cedarkit-notebook data download cma-gfs
+
+# 指定起报时次与预报时效
+uv run cedarkit-notebook data download cma-meso-3km --start-time 2026072500 --forecast-time 24h
+
+# 查看已下载的数据
+uv run cedarkit-notebook data list
+```
+
+降水类图形需要用两个时次的累计量相减（如 `apcp(24h) - apcp(0h)`），
+因此除主时效 24h 外还会下载附加时效（默认为 12h 与 0h，可用
+`--extra-forecast-time` 覆盖）。
+
+每个系统的数据信息（来源、起报时次、文件列表）记录在
+`data/metadata/<system>.yaml` 中。Notebook 通过
+`cedarkit_notebook.data` 获取本地数据配置：
+
+```python
+from cedarkit_notebook.data import get_data_root, get_dataset_query
+
+STORAGE_BASE = str(get_data_root())            # 本地数据根目录
+query = get_dataset_query("cma-meso-3km")      # 已下载数据的起报时次与预报时效
+```
+
+数据根目录默认为项目根下的 `data/`，可用环境变量
+`CEDARKIT_NOTEBOOK_DATA_ROOT` 覆盖。除 `README.md` 外，`data/`
+目录中的内容均被 git 忽略。
+
 ## 构建文档
 
-本项目提供 `cedarkit-notebook-build` CLI 工具来管理文档的构建与预览。
+本项目提供 `cedarkit-notebook` CLI 工具来管理文档的构建与预览。
 
 ```bash
 # 构建文档（默认会执行 Notebook）
-uv run cedarkit-notebook-build build
+uv run cedarkit-notebook build
 
 # 构建前清理输出目录
-uv run cedarkit-notebook-build build --clean
+uv run cedarkit-notebook build --clean
 
 # 不执行 Notebook，仅使用已有输出构建
-uv run cedarkit-notebook-build build --no-execute
+uv run cedarkit-notebook build --no-execute
 ```
 
 构建完成后，生成的静态网站位于 `docs/_build/html` 目录。
@@ -124,14 +167,14 @@ jupyter-book build --html --execute
 构建完成后，启动本地 HTTP 服务器预览：
 
 ```bash
-uv run cedarkit-notebook-build serve
+uv run cedarkit-notebook serve
 ```
 
 可选参数：
 
 ```bash
-uv run cedarkit-notebook-build serve --host 127.0.0.1 --port 8080
-uv run cedarkit-notebook-build serve --dir docs/_build/html
+uv run cedarkit-notebook serve --host 127.0.0.1 --port 8080
+uv run cedarkit-notebook serve --dir docs/_build/html
 ```
 
 或使用脚本入口：
@@ -154,13 +197,13 @@ Visit http://10.40.150.29:46925
 在编辑文档时，可以启动 Jupyter Book v2 内置的实时预览服务器：
 
 ```bash
-uv run cedarkit-notebook-build start
+uv run cedarkit-notebook start
 ```
 
 ## CLI 命令参考
 
 ```text
-uv run cedarkit-notebook-build --help
+uv run cedarkit-notebook --help
 ```
 
 可用子命令：
@@ -172,19 +215,21 @@ uv run cedarkit-notebook-build --help
 | `serve` | 启动本地 HTTP 服务器预览已构建的 HTML |
 | `clean` | 删除构建目录 `docs/_build` |
 | `deploy` | 使用 rsync 将 `docs/_build/html` 部署到目标目录 |
+| `data download` | 从 CMADAAS 下载数据到本地数据目录 |
+| `data list` | 查看本地已下载的数据 |
 
 ## 部署
 
 将构建好的 HTML 站点部署到目标目录：
 
 ```bash
-uv run cedarkit-notebook-build deploy /path/to/target
+uv run cedarkit-notebook deploy /path/to/target
 ```
 
 使用 `--dry-run` 可查看 rsync 将要执行的操作而不实际复制文件：
 
 ```bash
-uv run cedarkit-notebook-build deploy /path/to/target --dry-run
+uv run cedarkit-notebook deploy /path/to/target --dry-run
 ```
 
 ## 许可证

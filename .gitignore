@@ -169,3 +169,7 @@ cython_debug/
 _build/
 # MyST build outputs
 _build
+
+# 本地数据目录（保留 README.md）
+data/*
+!data/README.md

@@ -35,6 +35,7 @@ dependencies = [
 #    "earthkit-data",
     "cedar-graph",
     "nuwe-cmadaas",
+    "pyyaml",
 ]
 
 [project.optional-dependencies]
@@ -48,7 +49,7 @@ dev = [
 ]
 
 [project.scripts]
-cedarkit-notebook-build = "cedarkit_notebook.cli.build_doc:main"
+cedarkit-notebook = "cedarkit_notebook.cli.build_doc:main"
 
 [project.urls]
 Homepage = "https://github.com/cedarkit/cedarkit-notebook"
@@ -62,6 +63,9 @@ include = ["cedarkit_notebook*"]
 source_dir = "docs"
 build_dir = "docs/_build"
 html_dir = "docs/_build/html"
+
+[tool.cedarkit-notebook.data]
+data_dir = "data"
 
 [tool.uv.sources]
 reki = { path = "../lib/reki", editable = true }
