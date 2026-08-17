@@ -23,9 +23,11 @@ cedarkit-plots 不限定数据加载的工具库，可以支持多种数据源�
 使用 reki 加载 CMA-MESO 的 2 米温度场
 
 ```{code-cell} ipython3
-# 数据环境配置，用户可按实际环境修改
+# 数据环境配置：使用本地数据目录（可用环境变量 CEDARKIT_NOTEBOOK_DATA_ROOT 覆盖）
+from cedarkit_notebook.data import get_data_root, get_dataset_query
+
 DATA_CLASS = "cmadaas"
-STORAGE_BASE = "/CMADAAS"
+STORAGE_BASE = str(get_data_root())
 ```
 
 ```{code-cell} ipython3
@@ -33,8 +35,10 @@ import pandas as pd
 from reki.data_finder import find_local_file
 from reki.format.grib.eccodes import load_field_from_file
 
-start_time = pd.Timestamp.now().normalize() - pd.Timedelta(days=2)
-forecast_time = pd.to_timedelta("24h")
+# 起报时次与预报时效固定为本地已下载数据（见 data/metadata/cma-meso-3km.yaml）
+query = get_dataset_query("cma-meso-3km")
+start_time = pd.to_datetime(query["start_time"], format="%Y%m%d%H")
+forecast_time = pd.to_timedelta(query["forecast_time"])
 
 file_path = find_local_file(
     "cma_meso_3km/grib2/orig",
@@ -43,10 +47,10 @@ file_path = find_local_file(
     data_class=DATA_CLASS,
     storage_base=STORAGE_BASE,
 )
-  
+
 t_2m_field = load_field_from_file(
     file_path,
-    parameter="2t",  
+    parameter="2t",
 ) - 273.15
 t_2m_field
 ```

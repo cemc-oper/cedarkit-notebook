@@ -149,11 +149,17 @@ uv run cedarkit-notebook build
 # 构建前清理输出目录
 uv run cedarkit-notebook build --clean
 
+# 强制重新执行所有 Notebook（清除执行缓存）
+uv run cedarkit-notebook build --all
+
 # 不执行 Notebook，仅使用已有输出构建
 uv run cedarkit-notebook build --no-execute
 ```
 
 构建完成后，生成的静态网站位于 `docs/_build/html` 目录。
+每次构建后会自动清理 jupyter_book 执行 Notebook 时遗留的
+后台 `jupyter_server` 及内核（`ipykernel_launcher`）进程，
+避免构建积累孤儿进程。
 
 也可以直接使用 `jupyter-book`：
 
@@ -186,8 +192,8 @@ python tool/run_server.py docs/_build/html
 默认在可用网卡地址上绑定随机端口，命令行会输出类似如下 URL：
 
 ```text
-Starting preview server for /.../docs/_build/html
-Visit http://10.40.150.29:46925
+Preview server started, visit: http://localhost:46925
+LAN access:         http://10.40.150.29:46925
 ```
 
 使用浏览器打开该 URL 即可查看生成的文档网站。

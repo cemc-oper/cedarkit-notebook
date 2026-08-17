@@ -80,7 +80,10 @@ def run_server(
     display_host = get_host_ip() if host == "0.0.0.0" else host
 
     logger.info("Starting preview server for %s", directory)
-    logger.info("Visit http://%s:%s", display_host, chosen_port)
+    # Use print() (not logger.info) so the URL always shows regardless of verbosity.
+    print(f"Preview server started, visit: http://localhost:{chosen_port}")
+    if host == "0.0.0.0" and display_host != "127.0.0.1":
+        print(f"LAN access:         http://{display_host}:{chosen_port}")
 
     try:
         httpd.serve_forever()
@@ -92,7 +95,7 @@ def run_server(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point kept for ``python tool/run_server.py <dir>``."""
+    """CLI entry point kept for ``python tool/run_server.py [dir]``."""
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
     return run_server(directory=args.directory)

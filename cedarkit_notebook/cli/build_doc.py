@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -35,34 +37,148 @@ def setup_logging(verbose: int) -> None:
     )
 
 
-def find_myst() -> list[str] | None:
-    """Return the myst CLI command as a list, or None if not found."""
-    exe = shutil.which("myst")
-    if exe:
-        return [exe]
+def find_book_cli() -> list[str] | None:
+    """Return the Jupyter Book (or MyST) CLI command as a list, or None if not found.
+
+    Prefer ``myst`` over ``jupyter-book``: jupyter-book v2.1.6 parses
+    ``--execute-parallel`` but ignores it (its ``clirun`` never passes the
+    option to the execution semaphore), so notebooks always run with
+    ``cpus - 1`` parallelism. ``myst`` honors the flag, which our ``build``
+    always passes (default ``1`` = serial execution).
+    """
+    for name in ("myst", "jupyter-book"):
+        exe = shutil.which(name)
+        if exe:
+            return [exe]
     return None
 
 
+def _cleanup_orphan_build_processes(source_dir: Path) -> int:
+    """Kill jupyter_server and kernel processes left running by the book CLI.
+
+    Jupyter Book / MyST executes notebooks through a temporary
+    ``python -m jupyter_server`` that is never shut down on exit; the server
+    is orphaned to init and keeps listening on a port. Killing just that
+    server leaves its ``python -m ipykernel_launcher`` kernels orphaned too
+    (notably after a Ctrl-C mid-build), so reap both here. Two criteria keep
+    user processes safe:
+
+    - jupyter_servers must match the exact invocation the book CLI uses
+      (``-m jupyter_server`` + root_dir under the project source dir +
+      ``--ServerApp.port_retries``), and
+    - an ipykernel is only killed if its parent is a matched server, or its
+      parent is already dead/init — i.e. a genuine orphan, never a live
+      notebook kernel under a user's own Jupyter server.
+
+    Returns the number of processes killed.
+    """
+    if not source_dir.exists():
+        return 0
+    try:
+        out = subprocess.run(
+            ["ps", "-eo", "pid=,ppid=,args="],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+
+    root = source_dir.as_posix()
+
+    def is_book_server(args: str) -> bool:
+        return (
+            "jupyter_server" in args
+            and "--ServerApp.root_dir" in args
+            and "--ServerApp.port_retries" in args
+            and root in args
+        )
+
+    def is_orphaned_kernel(args: str) -> bool:
+        return (
+            "ipykernel_launcher" in args
+            and "-f " in args
+            and "/kernel-" in args
+            and args.strip().endswith(".json")
+        )
+
+    procs: list[tuple[int, int, str]] = []
+    for line in out.splitlines():
+        parts = line.split(maxsplit=2)
+        if len(parts) != 3:
+            continue
+        try:
+            pid, ppid = int(parts[0]), int(parts[1])
+        except ValueError:
+            continue
+        procs.append((pid, ppid, parts[2]))
+
+    def orphaned(ppid: int) -> bool:
+        """True if the parent process is positively identified as the init
+        reaper (a true orphan). A live process whose parent is merely absent
+        from the snapshot is left alone."""
+        if ppid == 1:
+            return True
+        for opid, _, oargs in procs:
+            if opid == ppid:
+                return oargs.startswith("/init")
+        return False
+
+    server_pids = {pid for pid, _, args in procs if is_book_server(args)}
+    killed = 0
+    for pid, ppid, args in procs:
+        matches = is_book_server(args) or (
+            is_orphaned_kernel(args)
+            and (ppid in server_pids or orphaned(ppid))
+        )
+        if not matches:
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            continue
+        killed += 1
+        logger.info("Killed orphaned build process (pid %d): %s", pid, args[:120])
+    if killed:
+        logger.info("Cleaned up %d orphaned build process(es)", killed)
+    return killed
+
+
 def cmd_build(cfg: DocsConfig, args: argparse.Namespace) -> int:
-    """Build documentation with Jupyter Book."""
+    """Build documentation with Jupyter Book v2 (MyST)."""
     if not cfg.source_dir.exists():
         logger.error("Documentation source directory missing: %s", cfg.source_dir)
         return 1
 
-    myst_cmd = find_myst()
-    if myst_cmd is None:
-        logger.error("myst CLI not found; ensure mystmd is installed")
+    book_cmd = find_book_cli()
+    if book_cmd is None:
+        logger.error("Jupyter Book / MyST CLI not found; ensure jupyter-book is installed")
         return 1
 
     if args.clean:
         cmd_clean(cfg, args)
 
+    if args.all and not args.clean:
+        # Force re-execution of all notebooks by clearing the execution cache
+        # (--clean above already clears it).
+        logger.info("Clearing MyST execution cache (--all)")
+        result = subprocess.run(
+            [*book_cmd, "clean", "--execute", "-y"],
+            cwd=cfg.source_dir,
+        )
+        if result.returncode != 0:
+            logger.warning("myst clean --execute exited with code %d", result.returncode)
+
     logger.info("Building MyST site from %s", cfg.source_dir)
-    command = [*myst_cmd, "build", "--html"]
+    command = [*book_cmd, "build", "--html"]
     if not args.no_execute:
         command.append("--execute")
         command.extend(["--execute-parallel", str(args.execute_parallel)])
     result = subprocess.run(command, cwd=cfg.source_dir)
+    # The book CLI (mystmd) leaves its python jupyter_server running after
+    # execution; reclaim it (and any kernels it spawned) so builds don't
+    # accumulate orphaned processes.
+    _cleanup_orphan_build_processes(cfg.source_dir)
     return result.returncode
 
 
@@ -72,27 +188,26 @@ def cmd_start(cfg: DocsConfig, args: argparse.Namespace) -> int:
         logger.error("Documentation source directory missing: %s", cfg.source_dir)
         return 1
 
-    myst_cmd = find_myst()
-    if myst_cmd is None:
-        logger.error("myst CLI not found; ensure mystmd is installed")
+    book_cmd = find_book_cli()
+    if book_cmd is None:
+        logger.error("Jupyter Book / MyST CLI not found; ensure jupyter-book is installed")
         return 1
 
     logger.info("Starting MyST dev server from %s", cfg.source_dir)
-    command = [*myst_cmd, "start"]
-    result = subprocess.run(command, cwd=cfg.source_dir)
+    result = subprocess.run([*book_cmd, "start"], cwd=cfg.source_dir)
     return result.returncode
 
 
 def cmd_clean(cfg: DocsConfig, args: argparse.Namespace) -> int:
     """Remove the build directory and, when available, run myst clean."""
-    myst_cmd = find_myst()
-    if myst_cmd is not None:
-        logger.info("Running myst clean in %s", cfg.source_dir)
-        result = subprocess.run([*myst_cmd, "clean", "--all", "-y"], cwd=cfg.source_dir)
+    book_cmd = find_book_cli()
+    if book_cmd is not None:
+        logger.info("Running Jupyter Book clean in %s", cfg.source_dir)
+        result = subprocess.run([*book_cmd, "clean", "--all", "-y"], cwd=cfg.source_dir)
         if result.returncode != 0:
-            logger.warning("myst clean exited with code %d", result.returncode)
+            logger.warning("Jupyter Book clean exited with code %d", result.returncode)
     else:
-        logger.warning("myst CLI not found; skipping myst clean")
+        logger.warning("Jupyter Book / MyST CLI not found; skipping clean")
 
     if cfg.build_dir.exists():
         logger.info("Removing %s", cfg.build_dir)
@@ -211,7 +326,12 @@ def build_parser() -> argparse.ArgumentParser:
     build_parser.add_argument(
         "--clean",
         action="store_true",
-        help="Remove the build directory before building",
+        help="Clean the build directory before building",
+    )
+    build_parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Force re-execution of all notebooks (clears the MyST execution cache)",
     )
     build_parser.add_argument(
         "--no-execute",
