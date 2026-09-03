@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 authors = [
-    {name = "developers at cemc-oper"},
+    {name = "Wang Dapeng", email="perillaroc@gmail.com"},
 ]
 keywords = ["cedarkit", "jupyter", "notebook", "maps"]
 classifiers = [
