@@ -140,6 +140,15 @@ query = get_dataset_query("cma-meso-3km")      # 已下载数据的起报时次�
 
 ## 构建文档
 
+绘图示例使用 v3 workflow。当前版式验收组合为 `reki 2026.11.0`、`cedarkit-plots 2262b84` 和 `cedar-graph 2f3c770`。候选发布期间，从这两个源码检出安装绘图库和配方库，并使用同一个 Python 环境执行 Notebook。
+
+```bash
+uv pip install -e "$PLOTS_CHECKOUT" -e "$GRAPH_CHECKOUT" "reki==2026.11.0"
+uv run --no-sync cedarkit-notebook build
+```
+
+`PLOTS_CHECKOUT` 和 `GRAPH_CHECKOUT` 分别指向绘图库和配方库的本地检出。使用 CEMC 底图的教程还需要 `cemc-meda-data`。MUSIC 教程从 `CEDARKIT_NOTEBOOK_MUSIC_CONFIG` 读取服务配置路径，默认使用已下载的 CMA-MESO 数据。在已准备本地数据的环境中，绘图 Notebook 使用这些数据和固定合成场出图。
+
 本项目提供 `cedarkit-notebook` CLI 工具来管理文档的构建与预览。
 
 ```bash

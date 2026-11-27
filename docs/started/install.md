@@ -12,6 +12,8 @@ cedarkit 工具栈均在 GitHub 开源，并可以通过 pip 安装。
 pip install reki cedarkit-comp cedarkit-plots cedar-graph
 ```
 
+当前绘图示例使用 v3 workflow。本轮用 `reki 2026.11.0` 和 `cedarkit-plots 2262b84`、`cedar-graph 2f3c770` 的源码检出，在运行 Notebook 的同一环境安装。
+
 如果想要获取最新代码，可以访问 GitHub 代码库克隆主分支：
 
 - reki: https://github.com/cemc-oper/reki
