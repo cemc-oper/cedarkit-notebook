@@ -5,6 +5,7 @@
 - 等值线
 - 填充图
 - 风场图
+- [组合图](combine.ipynb)用 `Panel.plot()` 绑定三个图层，再切换带南海附图和仅主图的版式。
 
 ## 基本绘图步骤
 
@@ -33,7 +34,7 @@ contour_style = ContourStyle(
 
 ### 绘制图形
 
-将内置版式传给 `Panel`，然后在 `Chart` 上绘制字段。
+等值线、填色和风羽的单项示例在 `Chart` 上指定画法。组合图由 `Panel.plot()` 根据业务样式选择画法。下面的等值线示例显式指定了输入坐标系。
 
 ```python
 import cartopy.crs as ccrs
