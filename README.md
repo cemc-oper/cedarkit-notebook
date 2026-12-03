@@ -58,7 +58,7 @@
 uv sync
 ```
 
-`uv sync` 使用 `../lib/` 中的本地检出。运行采用 `Panel.plot()` 的组合图时，可按下文的[候选 wheel 安装步骤](#构建文档)准备执行环境。
+`uv sync` 使用 `../lib/` 中的本地检出。基础绘图、单图版式和默认底图示例用到 `Panel.plot()`，可按下文的[候选 wheel 安装步骤](#构建文档)准备执行环境。
 
 或创建虚拟环境并安装：
 
@@ -142,10 +142,16 @@ query = get_dataset_query("cma-meso-3km")      # 已下载数据的起报时次�
 
 ## 构建文档
 
-[组合图](docs/plots/basic/combine.ipynb)使用 `Panel.plot()`，该入口从绘图库提交 `9211000` 起提供。已验证的组合为 `cedarkit-plots 2026.11.1.dev6+g72a994bbf`、`cedar-graph 2026.11.0` 和 `reki 2026.11.0`。准备好[本地 CMA-GFS 数据](#本地数据)，将 `PLOTS_WHEEL` 指向候选 wheel 的实际路径，再从仓库根目录执行以下命令。
+[基础绘图](docs/plots/basic/index.md)、[单图版式](docs/plots/guide/domain/index.md)和[默认底图](docs/plots/guide/map/default.ipynb)使用绘图库提交 `9211000` 引入的 `Panel.plot()`。已验证的组合为 `cedarkit-plots 2026.11.1.dev6+g72a994bbf`、`cedar-graph 2026.11.0` 和 `reki 2026.11.0`。将 `PLOTS_WHEEL` 指向候选 wheel 的实际路径，从仓库根目录安装后，可以直接运行使用合成风场的东亚版式示例。
 
 ```bash
 uv pip install --no-sources -e . "$PLOTS_WHEEL" "cedar-graph==2026.11.0" "reki==2026.11.0" nbclient ipykernel
+uv run --no-sync jupyter execute docs/plots/guide/domain/east_asia.ipynb
+```
+
+基础绘图使用[本地 CMA-GFS 数据](#本地数据)。准备好文件及元数据后，可运行组合图示例。
+
+```bash
 uv run --no-sync jupyter execute docs/plots/basic/combine.ipynb
 ```
 

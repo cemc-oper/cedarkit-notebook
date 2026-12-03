@@ -19,15 +19,17 @@ pip install reki cedarkit-comp cedarkit-plots cedar-graph
 - cedarkit-plots: https://github.com/cemc-oper/cedarkit-plots
 - cedar-graph: https://github.com/cemc-oper/cedar-graph
 
-### 组合图的执行环境
+### 运行 `Panel.plot()` 示例
 
-[组合图](../plots/basic/combine.ipynb)使用绘图库提交 `9211000` 引入的 `Panel.plot()`。已验证的候选 wheel 为 `cedarkit-plots 2026.11.1.dev6+g72a994bbf`。在 Notebook 内核使用的 Python 环境中，将 `PLOTS_WHEEL` 设为这个 wheel 的实际路径，从 `cedarkit-notebook` 仓库根目录执行以下命令。
+[基础绘图](../plots/basic/index.md)、[单图版式](../plots/guide/domain/index.md)和[默认底图](../plots/guide/map/default.ipynb)使用绘图库提交 `9211000` 引入的 `Panel.plot()`。已验证的候选 wheel 为 `cedarkit-plots 2026.11.1.dev6+g72a994bbf`。在 Notebook 内核使用的 Python 环境中，将 `PLOTS_WHEEL` 设为这个 wheel 的实际路径，从 `cedarkit-notebook` 仓库根目录执行以下命令。
 
 ```bash
 python -m pip install -e . "$PLOTS_WHEEL" "cedar-graph==2026.11.0" "reki==2026.11.0" nbclient ipykernel
 ```
 
-首次准备数据时，在已挂载 CMADAAS 的环境运行 `cedarkit-notebook data download cma-gfs`。有了本地 CMA-GFS 文件及其元数据后，运行 `jupyter execute docs/plots/basic/combine.ipynb`。
+[东亚版式](../plots/guide/domain/east_asia.ipynb)使用合成数据，安装后即可运行 `jupyter execute docs/plots/guide/domain/east_asia.ipynb`。
+
+[组合图](../plots/basic/combine.ipynb)等基础绘图示例使用本地 CMA-GFS 文件。首次准备数据时，在已挂载 CMADAAS 的环境运行 `cedarkit-notebook data download cma-gfs`。有了数据文件及其元数据后，运行 `jupyter execute docs/plots/basic/combine.ipynb`。
 
 ## 附加工具库
 
